@@ -1,17 +1,27 @@
-// firebaseConfig.js
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
+import { getAnalytics } from "firebase/analytics";
+import { getFirestore } from "firebase/firestore"; // Importa el módulo de Firestore
 
-// Configuración de tu proyecto Firebase
+// Tu configuración de Firebase (NO TOCAR)
 const firebaseConfig = {
-  apiKey: "AIzaSyC2GBcY8Y4kHtooHiM80T275crA9lGdu-0",
-  authDomain: "authetication2-7eb2b.firebaseapp.com",
-  projectId: "authetication2-7eb2b",
-  storageBucket: "authetication2-7eb2b.appspot.com", // ← corregido
-  messagingSenderId: "1025710055586",
-  appId: "1:1025710055586:android:7d40f873c228aeb32637fb"
+  apiKey: "AIzaSyA3h-b9Cr2grkwQn1k7L78jYlaww63n0DA",
+  authDomain: "pasteleriaecommerce.firebaseapp.com",
+  projectId: "pasteleriaecommerce",
+  storageBucket: "pasteleriaecommerce.firebasestorage.app",
+  messagingSenderId: "870572101599",
+  appId: "1:870572101599:web:2b45a20c9863bad1ef7e6a",
+  measurementId: "G-ZMW7Q6N1XY"
 };
 
-// Inicializar Firebase
+// Inicializar la App de Firebase
 const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+
+// Inicializar y Exportar los servicios
+export const auth = getAuth(app); // Necesario para el registro/login
+export const db = getFirestore(app); // Necesario para guardar datos en la base de datos
+
+// Opcional: Exportar Analytics
+const analytics = getAnalytics(app);
+
+export default app;

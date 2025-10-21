@@ -1,6 +1,6 @@
 import { useTheme } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, Image, TouchableOpacity, SafeAreaView, StyleSheet } from 'react-native';
 import { FONTS, COLORS } from '../../constants/theme';
 import { GlobalStyleSheet } from '../../constants/StyleSheet';
 import CustomInput from '../../components/Input/CustomInput';
@@ -12,6 +12,9 @@ import { IMAGES } from '../../constants/Images';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../../Navigations/RootStackParamList';
 
+// IMPORTS DE FIREBASE
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../../firebaseConfig'; 
 
 type SignInScreenProps = StackScreenProps<RootStackParamList, 'SignIn'>;
 
@@ -19,9 +22,83 @@ const SignIn = ({ navigation } : SignInScreenProps) => {
 
     const theme = useTheme();
     const { colors } : {colors : any} = theme;
+    
+    // --- ESTADOS DE LA APLICACIÓN ---
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
+    const [loading, setLoading] = useState(false);
 
+    // Estados de enfoque
     const [isFocused , setisFocused] = useState(false);
     const [isFocused2 , setisFocused2] = useState(false);
+
+    
+    // --- LÓGICA CLAVE: COMPROBAR SI EL BOTÓN DEBE ESTAR DESHABILITADO ---
+    // El botón se deshabilita si el email o la contraseña están vacíos después de limpiar espacios.
+    const isButtonDisabled = !email.trim() || !password.trim() || loading;
+    
+
+    // --- FUNCIÓN DE INICIO DE SESIÓN CON MANEJO DE ERRORES DE FIREBASE ---
+    const handleSignIn = async () => {
+        setLoading(true);
+        setErrorMessage("");
+
+        // LIMPIAR ESPACIOS EN BLANCO Y PREPARAR DATOS PARA EL USO
+        const trimmedEmail = email.trim();
+        const trimmedPassword = password.trim();
+
+        // Esta validación sigue siendo necesaria para dar el mensaje de error al usuario
+        if (!trimmedEmail || !trimmedPassword) { 
+            setErrorMessage("Por favor, ingresa tu correo electrónico y contraseña.");
+            setLoading(false);
+            return;
+        }
+
+        try {
+            if (!auth) {
+                throw new Error("El servicio de autenticación de Firebase no está inicializado.");
+            }
+
+            // 1. INTENTAR INICIAR SESIÓN CON FIREBASE (usando los valores limpios)
+            await signInWithEmailAndPassword(auth, trimmedEmail, trimmedPassword);
+            
+            // 2. INICIO DE SESIÓN EXITOSO: NAVEGAR
+            navigation.navigate('DrawerNavigation', { screen: 'Home' });
+
+        } catch (error: any) {
+            
+            console.log("DEBUG: Error de inicio de sesión:", error);
+            let friendlyMessage = "Error al iniciar sesión. Verifica tus credenciales.";
+            
+            if (error.code) {
+                switch (error.code) {
+                    case 'auth/user-not-found':
+                    case 'auth/wrong-password':
+                    case 'auth/invalid-credential':
+                        friendlyMessage = "Credenciales incorrectas. El email o la contraseña no coinciden.";
+                        break;
+                    case 'auth/invalid-email':
+                        friendlyMessage = "El formato del correo electrónico no es válido.";
+                        break;
+                    case 'auth/user-disabled':
+                        friendlyMessage = "Tu cuenta ha sido deshabilitada.";
+                        break;
+                    default:
+                        friendlyMessage = `Error de Firebase. Causa: ${error.code}`;
+                        break;
+                }
+            } else if (error.message) {
+                friendlyMessage = `Error: ${error.message}`;
+            }
+
+            setErrorMessage(friendlyMessage);
+
+        } finally {
+            setLoading(false);
+        }
+    };
+
 
     return (
         <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
@@ -46,7 +123,10 @@ const SignIn = ({ navigation } : SignInScreenProps) => {
                             onFocus={() => setisFocused(true)}
                             onBlur={() => setisFocused(false)}
                             isFocused={isFocused}
-                            onChangeText={(value: any) => console.log(value)}
+                            onChangeText={setEmail} 
+                            value={email}
+                            keyboardType="email-address"
+                            autoCapitalize="none"
                         />
                     </View>
                     <View>
@@ -56,7 +136,9 @@ const SignIn = ({ navigation } : SignInScreenProps) => {
                             onBlur={() => setisFocused2(false)}
                             isFocused={isFocused2}
                             type={'password'}
-                            onChangeText={(value: any) => console.log(value)}
+                            onChangeText={setPassword} 
+                            value={password}
+                            secureTextEntry={true}
                         />
                         <TouchableOpacity
                             style={{
@@ -75,13 +157,22 @@ const SignIn = ({ navigation } : SignInScreenProps) => {
                             </Text>
                         </TouchableOpacity>
                     </View>
+                    
+                    {/* MOSTRAR EL ERROR DE INICIO DE SESIÓN */}
+                    {errorMessage ? (
+                        <Text style={styles.errorText}>
+                            {errorMessage}
+                        </Text>
+                    ) : null}
+
                     <View style={{ marginTop: 72 }}>
                         <Button
-                            title={'Iniciar sesión'}
-                            onPress={() => navigation.navigate('DrawerNavigation',{screen : 'Home'})}
+                            title={loading ? 'Cargando...' : 'Iniciar sesión'}
+                            onPress={handleSignIn} 
                             color={theme.dark ? COLORS.white :COLORS.primary}
                             text={colors.card}
                             btnRounded
+                            disabled={isButtonDisabled} // <--- CAMBIO CLAVE: Usa la variable de estado
                         />
                         <View
                             style={{
@@ -152,5 +243,19 @@ const SignIn = ({ navigation } : SignInScreenProps) => {
         </ScrollView>
     )
 }
+
+const styles = StyleSheet.create({
+    errorText: {
+        ...FONTS.fontRegular,
+        fontSize: 14,
+        color: COLORS.danger || 'red',
+        textAlign: 'center',
+        marginTop: 15,
+        marginBottom: 10,
+        padding: 10,
+        backgroundColor: (COLORS.danger && 'rgba(255,0,0,0.1)') || 'rgba(255,0,0,0.1)',
+        borderRadius: 8,
+    },
+});
 
 export default SignIn;

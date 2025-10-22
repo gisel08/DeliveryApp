@@ -1,34 +1,69 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+
+// Define una interfaz base para tus ítems del carrito para mejorar el tipado
+interface CartItem {
+    id: string | number;
+    image: any;
+    title: string;
+    price: string;
+    review: string;
+    quantity: number; 
+}
+
+interface CartState {
+    cart: CartItem[];
+}
 
 export const cartSlice = createSlice({
     name: "cart",
+    // Usa los tipos definidos
     initialState: {
-        cart: [],
-    },
+        cart: [] as CartItem[], // Inicializa el array con el tipo
+    } as CartState,
+    
     reducers:{
-        addToCart : (state:any,action:any) => {
-            const itemInCart = state.cart.find((item:any) => item.id == action.payload.id);
+        // ⭐ FUNCIÓN CORREGIDA: Usa la cantidad enviada desde ProductDetails
+        addToCart : (state, action: PayloadAction<CartItem>) => {
+            const newItem = action.payload;
+            
+            // 1. Busca el ítem existente
+            const itemInCart = state.cart.find((item) => item.id === newItem.id);
+
             if(itemInCart){
-                itemInCart.quantity++;
+                // 2. Si existe, SUMA la cantidad que el usuario seleccionó (ej: 3)
+                // Si el itemInCart tenía 1 y el newItem trae 3, ahora tendrá 4.
+                itemInCart.quantity += newItem.quantity; 
             }else{
-                state.cart.push({...action.payload,quantity:1})
+                // 3. Si no existe, lo añade con la cantidad seleccionada (ej: 3)
+                state.cart.push(newItem); // newItem ya trae la cantidad correcta (ej: 3)
             }
         },
-        removeFromCart:(state:any,action:any) => {
-            const removeFromCart = state.cart.filter((item:any) => item.id !== action.payload.id);
+
+        // Las siguientes funciones ya están bien para su propósito:
+
+        removeFromCart:(state, action: PayloadAction<{id: string | number}>) => {
+            const removeFromCart = state.cart.filter((item) => item.id !== action.payload.id);
             state.cart = removeFromCart;
         },
-        incrementQuantity : (state:any,action:any) => {
-            const itemInCart = state.cart.find((item:any) => item.id == action.payload.id);
-            itemInCart.quantity++;
+        
+        incrementQuantity : (state, action: PayloadAction<{id: string | number}>) => {
+            const itemInCart = state.cart.find((item) => item.id === action.payload.id);
+            if(itemInCart){
+                itemInCart.quantity++;
+            }
         },
-        decrementQuantity : (state:any,action:any) => {
-            const itemInCart = state.cart.find((item:any) => item.id == action.payload.id);
-            if(itemInCart.quantity == 1){
-                const removeFromCart = state.cart.filter((item:any) => item.id !== action.payload.id);
-                state.cart = removeFromCart;
-            }else{
-                itemInCart.quantity--;
+        
+        decrementQuantity : (state, action: PayloadAction<{id: string | number}>) => {
+            const itemInCart = state.cart.find((item) => item.id === action.payload.id);
+            if(itemInCart){
+                if(itemInCart.quantity === 1){
+                    // Si llega a 1, lo remueve del carrito
+                    const removeFromCart = state.cart.filter((item) => item.id !== action.payload.id);
+                    state.cart = removeFromCart;
+                }else{
+                    // Si es mayor a 1, decrementa
+                    itemInCart.quantity--;
+                }
             }
         }
     }

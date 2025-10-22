@@ -1,6 +1,6 @@
-import { useTheme } from '@react-navigation/native';
-import React from 'react';
-import { View, Text, SafeAreaView, Image, TouchableOpacity, SectionList, Platform } from 'react-native';
+import { useTheme, useIsFocused } from '@react-navigation/native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, SafeAreaView, Image, TouchableOpacity, SectionList, Platform, Alert, ActivityIndicator } from 'react-native';
 import { GlobalStyleSheet } from '../../constants/StyleSheet';
 import {  FONTS, COLORS } from '../../constants/theme';
 import ListItem from '../../components/list/ListItem';
@@ -8,6 +8,24 @@ import { IMAGES } from '../../constants/Images';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../../Navigations/RootStackParamList';
 
+// IMPORTACIONES DE FIREBASE
+import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth'; 
+import { getFirestore, doc, onSnapshot } from 'firebase/firestore'; 
+
+import app from '../../firebaseConfig'; 
+
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+
+// --- TIPOS DE DATOS DEL USUARIO (Actualizados) ---
+interface UserProfile {
+    uid: string;
+    fullName: string;
+    email: string;
+    address?: string;          
+    mobileNumber?: string;     
+}
 
 const btnData = [
     {
@@ -28,8 +46,7 @@ const btnData = [
     },
 ]
 
-
-const ListwithiconData = [
+const ListwithiconData = (userUid: string | null) => [
     {
         title: 'Account Settings',
         data: [
@@ -58,7 +75,13 @@ const ListwithiconData = [
                 title: "Notifications Settings",
                 navigate: 'Notification'
             },
-        ],
+            {
+                icon: IMAGES.logout,
+                title: "Cerrar Sesión",
+                action: 'LOGOUT', 
+                hideIfGuest: true,
+            },
+        ].filter(item => !item.hideIfGuest || userUid),
     },
     {
         title: 'My Activity',
@@ -74,8 +97,7 @@ const ListwithiconData = [
                 navigate: 'Questions'
             },
         ],
-    },
-
+    }
 ];
 
 type ProfileScreenProps = StackScreenProps<RootStackParamList, 'Profile'>;
@@ -84,23 +106,105 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
 
     const theme = useTheme();
     const { colors } : {colors : any } = theme;
+    const isFocused = useIsFocused(); 
+
+    const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    const handleLogout = async () => {
+        try {
+            await signOut(auth);
+            navigation.replace('SignIn'); 
+        } catch (error) {
+            console.error("Error al cerrar sesión:", error);
+            Alert.alert("Error", "No se pudo cerrar la sesión.");
+        }
+    };
+
+    // --- EFECTO de Carga de Datos y Autenticación ---
+    useEffect(() => {
+        let unsubscribeAuth: () => void;
+        let unsubscribeFirestore: () => void = () => {};
+
+        unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+            unsubscribeFirestore(); 
+            
+            if (user) {
+                setLoading(true);
+                const docRef = doc(db, "users", user.uid);
+                
+                unsubscribeFirestore = onSnapshot(docRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        setUserProfile({
+                            uid: user.uid,
+                            fullName: data.fullName || data.name || user.email?.split('@')[0] || 'Usuario', 
+                            email: user.email || data.email || 'N/A',
+                            mobileNumber: data.mobileNumber || '', 
+                            address: data.address || '',            
+                            // Se elimina profileImageUrl
+                        });
+                    } else {
+                        // El usuario está logueado pero su documento no existe
+                        setUserProfile({
+                            uid: user.uid,
+                            fullName: user.email?.split('@')[0] || 'Nuevo Usuario',
+                            email: user.email || 'N/A',
+                            mobileNumber: '',
+                            address: '',
+                            // Se elimina profileImageUrl
+                        });
+                    }
+                    setLoading(false);
+                }, (error) => {
+                    console.error("Error en onSnapshot (Profile):", error);
+                    setLoading(false);
+                });
+
+            } else {
+                setUserProfile(null);
+                setLoading(false);
+            }
+        });
+
+        return () => {
+            unsubscribeAuth();
+            unsubscribeFirestore();
+        };
+    }, []); 
+
+    const handleItemPress = (item: any) => {
+        if (item.action === 'LOGOUT') {
+            handleLogout();
+        } else if (item.navigate) {
+            navigation.navigate(item.navigate);
+        }
+    };
+    
+    if (loading) {
+        return (
+            <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
+                <ActivityIndicator size="large" color={COLORS.secondary} />
+            </SafeAreaView>
+        );
+    }
+
+    const userName = userProfile ? userProfile.fullName : 'Invitado';
+    const sectionsData = ListwithiconData(userProfile?.uid || null);
+
+    // Se mantiene la imagen de placeholder estática ya que la dinámica se eliminó.
+    const profileImageSource = IMAGES.itemDetails8;
 
     return (
-
         <SafeAreaView style={{ backgroundColor: colors.background, flex: 1, }}>
             <View style={[GlobalStyleSheet.container,{padding:0}]}>
                 <View
                     style={[{
                         shadowColor: 'rgba(50, 21, 17, 0.10)',
-                        shadowOffset: {
-                            width: 0,
-                            height: 0,
-                        },
+                        shadowOffset: { width: 0, height: 0 },
                         shadowOpacity: .1,
                         shadowRadius: 5,
-                    }, Platform.OS === "ios" && {
-                        backgroundColor: colors.card,
-                    }]}
+                    }, Platform.OS === "ios" && { backgroundColor: colors.card, }]}
                 >
                     <View 
                         style={{ 
@@ -143,13 +247,34 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
             </View>
             <View style={[GlobalStyleSheet.container, { flex: 1 }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom:20 }}>
-                    <View style={{ height: 45, width: 45, borderRadius: 50, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center' }}>
+                    {/* Contenedor de Imagen de Perfil (usando placeholder) */}
+                    <View style={{ height: 60, width: 60, borderRadius: 30, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center' }}>
                         <Image
-                            style={{ height: 40, width: 40, borderRadius: 50 }}
-                            source={IMAGES.itemDetails8}
+                            style={{ height: 55, width: 55, borderRadius: 30 }}
+                            source={profileImageSource} // Placeholder estático
                         />
                     </View>
-                    <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 28, color: colors.title}}>Hello,<Text style={{ ...FONTS.DKDisplayPatrol,color:COLORS.secondary }}> Roopa</Text></Text>
+                    <View>
+                        <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 28, color: colors.title}}>
+                           Hello,
+                           <Text style={{ ...FONTS.DKDisplayPatrol,color:COLORS.secondary }}> {userName}</Text>
+                        </Text>
+                        <Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.text }}>
+                            {userProfile?.email || 'N/A'}
+                        </Text>
+                        {/* Mostrar Teléfono si existe */}
+                        {userProfile?.mobileNumber ? (
+                            <Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.text }}>
+                                Tel: {userProfile.mobileNumber}
+                            </Text>
+                        ) : null}
+                        {/* Mostrar Dirección si existe */}
+                        {userProfile?.address ? (
+                            <Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.text }} numberOfLines={1}>
+                                Dir: {userProfile.address}
+                            </Text>
+                        ) : null}
+                    </View>
                 </View>
                 <View style={[GlobalStyleSheet.row]}>
                     {btnData.map((data:any, index:any) => {
@@ -174,8 +299,8 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
                 </View>
                 <View style={{ marginHorizontal: -15, flex: 1 }}>
                     <SectionList
-                        sections={ListwithiconData}
-                        keyExtractor={(item:any, index:any) => item + index}
+                        sections={sectionsData}
+                        keyExtractor={(item:any, index:any) => item.title + index}
                         renderItem={({ item } : any) => (
                             <ListItem
                                 icon={
@@ -183,14 +308,14 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
                                         style={{
                                             height: 20,
                                             width: 20,
-                                            tintColor:COLORS.primary,
+                                            tintColor: item.action === 'LOGOUT' ? COLORS.danger : COLORS.primary, 
                                             resizeMode: 'contain',
                                         }}
                                         source={item.icon}
                                     />
                                 }
                                 title={item.title}
-                                onPress={() => navigation.navigate(item.navigate)}
+                                onPress={() => handleItemPress(item)} 
                             />
                         )}
                         renderSectionHeader={({ section: { title } }) => (
@@ -203,4 +328,4 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
     )
 }
 
-export default Profile
+export default Profile;

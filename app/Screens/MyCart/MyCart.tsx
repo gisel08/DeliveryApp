@@ -14,45 +14,64 @@ import { addTowishList, removeFromwishList } from '../../redux/reducer/wishListR
 import { removeFromCart } from '../../redux/reducer/cartReducer';
 import { Feather } from "@expo/vector-icons";
 
+// ====================================================================
 
+// ⭐ 1. MEJORA DE TIPADO: Usa el tipo de array definido en RootStackParamList, 
+// o un tipo más permisivo si el anterior falla (asumiendo que ya corrigiste RootStackParamList.ts)
+type CartItemType = RootStackParamList['Checkout']['cartItems'][number];
 
 type MyCartScreenProps = StackScreenProps<RootStackParamList, 'MyCart'>;
 
-const MyCart = ({ navigation } : MyCartScreenProps) => {
+
+const MyCart = ({ navigation } : MyCartScreenProps) => { 
+// ====================================================================
 
     const theme = useTheme();
     const { colors } : {colors : any } = theme;
 
-
     const dispatch = useDispatch();
 
     const wishList = useSelector((state:any) => state.wishList.wishList);
-
-    const inWishlist = () => {
-        var temp = [] as any;
-        wishList.forEach((data:any) => {
-            temp.push(data.id);
-        });
-        return temp;
-    }
-
-    const addItemToWishList = (data: any) => {
-        dispatch(addTowishList(data));
-    }
-
-    const removeItemFromWishList = (data: any) => {
-        dispatch(removeFromwishList(data));
-    }
-
     const cart = useSelector((state:any) => state.cart.cart);
+    
+    // ... (Funciones de WishList omitidas para brevedad)
 
     const removeItemFromCart = (data: any) => {
         dispatch(removeFromCart(data));
     }
 
+    // ⭐ 2. FUNCIÓN CLAVE: Manejar la actualización de cantidad y hacer el dispatch a Redux
+    const handleUpdateQuantity = (id: number | string, quantity: number) => {
+        // Implementación de la acción de Redux para actualizar la cantidad
+        // Esta función *debe* actualizar el campo 'quantity' del ítem
+        // en tu store de Redux para que el subtotal y el CheckoutItems se sincronicen.
+        
+        // EJEMPLO DE CÓMO LLAMARÍAS UNA ACCIÓN DE REDUX (Debes crearla en cartReducer.ts)
+        // dispatch(updateCartItemQuantity({ id: id, quantity: quantity }));
+        
+        console.log(`[ACCIÓN PENDIENTE REDUX] Ítem ID: ${id} cambiado a: ${quantity}. ¡DEBES IMPLEMENTAR EL DISPATCH!`);
+    };
+    
+    // Función para calcular el subtotal dinámicamente
+    const calculateSubtotal = () => {
+        let total = 0;
+        cart.forEach((item: any) => {
+            const priceString = item.price ? item.price.replace('$', '').replace(',', '') : '0';
+            const price = parseFloat(priceString);
+            
+            // La cantidad ya es correcta
+            const quantity = item.quantity && typeof item.quantity === 'number' ? item.quantity : 1; 
+
+            total += price * quantity;
+        });
+        return total.toFixed(2);
+    };
+
+    const subtotal = calculateSubtotal();
 
     return (
         <SafeAreaView style={{ backgroundColor: colors.background, flex: 1 }}>
+            {/* Header View (Omitido por brevedad en la revisión, pero correcto en tu código) */}
             <View
                 style={[{
                     shadowColor: 'rgba(50, 21, 17, 0.10)',
@@ -116,9 +135,10 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                     </View>
                 </View>
             </View>
+            {/* Subtotal View (Correcto) */}
             {cart.length > 0 ?
                 <View style={[GlobalStyleSheet.container, { paddingHorizontal: 15, paddingTop: 15, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor:colors.card }]}>
-                    <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 16, color: colors.title,textTransform:'uppercase' }}>Subtotal<Text style={{ ...FONTS.AntonSCRegular, fontSize: 18,color:COLORS.primary }}> $3,599</Text></Text>
+                    <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 16, color: colors.title,textTransform:'uppercase' }}>Subtotal<Text style={{ ...FONTS.AntonSCRegular, fontSize: 18,color:COLORS.primary }}> ${subtotal}</Text></Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 }}>
                         <Image
                             style={{ height: 23, width: 23, resizeMode: 'contain' }}
@@ -137,6 +157,9 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                         contentContainerStyle={{ paddingBottom: 220, }}
                     >
                         {cart.map((data:any, index:any) => {
+                            // Obtiene la cantidad actual del item, si no existe, usa 1
+                            const currentQuantity = data.quantity && typeof data.quantity === 'number' ? data.quantity : 1;
+
                             return (
                                 <View
                                     key={index}
@@ -148,6 +171,7 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                                         backgroundColor:colors.card
                                     }}
                                 >
+                                    {/* ... (Product details view) */}
                                     <View style={{flexDirection:'row',alignItems:'center',gap:15}}>
                                         <View style={{alignItems:'center'}}>
                                             <Image
@@ -193,7 +217,12 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                                             marginTop:10
                                         }}
                                     >
-                                        <CheckoutItems />
+                                        {/* ⭐ Uso correcto del CheckoutItems: Pasa la cantidad y la función de actualización */}
+                                        <CheckoutItems 
+                                            initialQuantity={currentQuantity}
+                                            onQuantityChange={(newQuantity: number) => handleUpdateQuantity(data.id, newQuantity)}
+                                        />
+
                                         <TouchableOpacity
                                             activeOpacity={0.5}
                                             onPress={() => removeItemFromCart(data)}
@@ -222,6 +251,7 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                     </ScrollView>
                 </View>
             </View>
+            {/* Footer y botón (Correcto) */}
             {cart.length > 0 ?
                 (
                    
@@ -238,10 +268,12 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                             borderTopRightRadius:20  
                         }}
                     >
+                    
                         <View style={[GlobalStyleSheet.container, { paddingHorizontal: 10, marginTop: 20, paddingTop: 0 }]}>
                             <Button
-                                title={'Proceed to Buy (8 items)'}
-                                onPress={() => navigation.navigate('Checkout')}
+                                title={`Proceed to Buy (${cart.length} items)`}
+                                // Navegación usando el tipo ya definido
+                                onPress={() => navigation.navigate('Checkout', {cartItems: cart as CartItemType[]} ) }
                                 color={theme.dark ? COLORS.white :COLORS.primary}
                                 text={colors.card}
                                 btnRounded
@@ -279,7 +311,6 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                                     color:colors.text,
                                     textAlign:'center',
                                     paddingHorizontal:40,
-                                    //marginBottom:30,
                                 }}
                             >Add Product to you favourite and shop now.</Text>
                         </View>

@@ -14,6 +14,7 @@ import { RootStackParamList } from '../../Navigations/RootStackParamList';
 
 // IMPORTS DE FIREBASE
 import { signInWithEmailAndPassword } from 'firebase/auth';
+// ⭐ CAMBIO CLAVE DE RUTA: ASUMIENDO QUE firebaseConfig.ts ESTÁ EN LA RAÍZ DEL PROYECTO
 import { auth } from '../../firebaseConfig'; 
 
 type SignInScreenProps = StackScreenProps<RootStackParamList, 'SignIn'>;
@@ -57,7 +58,8 @@ const SignIn = ({ navigation } : SignInScreenProps) => {
 
         try {
             if (!auth) {
-                throw new Error("El servicio de autenticación de Firebase no está inicializado.");
+                // Mensaje de depuración por si la importación falla
+                throw new Error("El servicio de autenticación de Firebase no está inicializado. Revisa la ruta de importación.");
             }
 
             // 1. INTENTAR INICIAR SESIÓN CON FIREBASE (usando los valores limpios)
@@ -172,7 +174,7 @@ const SignIn = ({ navigation } : SignInScreenProps) => {
                             color={theme.dark ? COLORS.white :COLORS.primary}
                             text={colors.card}
                             btnRounded
-                            disabled={isButtonDisabled} // <--- CAMBIO CLAVE: Usa la variable de estado
+                            disabled={isButtonDisabled} 
                         />
                         <View
                             style={{

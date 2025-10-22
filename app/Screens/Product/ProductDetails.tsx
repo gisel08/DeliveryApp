@@ -10,8 +10,7 @@ import { IMAGES } from '../../constants/Images';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../../Navigations/RootStackParamList';
 import { useDispatch } from 'react-redux';
-import { addToCart } from '../../redux/reducer/cartReducer';
-
+import { addToCart } from '../../redux/reducer/cartReducer'; // Asegúrate de que este reducer esté corregido
 import Button from '../../components/Button/Button';
 
 
@@ -27,22 +26,32 @@ const ProductDetails = ({ navigation } : ProductDetailsScreenProps) => {
     const productWeight = ["250 G", "500 G", "750 G", "1 KG", "1.5 KG"];
 
     const [activeColor, setActiveColor] = useState(productColors[0]);
-
     const [activeWeight, setActiveWeight] = useState(productWeight[0]);
-
     const [currentSlide, setCurrentSlide] = useState(0);
+
+    // ⭐ 1. ESTADO PARA LA CANTIDAD SELECCIONADA
+    const [selectedQuantity, setSelectedQuantity] = useState(1); 
 
     const dispatch = useDispatch();
 
     const addItemToCart = () => {
+        // Usaremos un ID fijo para el ejemplo de este producto
+        const PRODUCT_ID = "CAKE_001"; 
 
+        // ⭐ 2. ENVIAMOS LA CANTIDAD AL CARRITO
         dispatch(addToCart({
-            id:"0",
+            id: PRODUCT_ID, // Usar un ID consistente para este producto
             image:IMAGES.itemDetails7,
             title:"Special Choco Chips Cake",
             price:"$140.20",
-            review:"4.5"
+            review:"4.5",
+            quantity: selectedQuantity, // <-- La cantidad seleccionada por el usuario
         } as any ));
+    }
+    
+    // ⭐ 3. Función que se pasa a CheckoutItems para actualizar el estado
+    const handleQuantityChange = (newQuantity: number) => {
+        setSelectedQuantity(newQuantity);
     }
     
 
@@ -53,6 +62,7 @@ const ProductDetails = ({ navigation } : ProductDetailsScreenProps) => {
                     title="Product Details"
                     leftIcon={'back'}
                     rightIcon={'cart'}
+                    // La navegación ocurre después de añadir al carrito
                     onPress={() => {addItemToCart(); navigation.navigate('MyCart')}}
                     //cartcount={14}
                 />
@@ -97,7 +107,11 @@ const ProductDetails = ({ navigation } : ProductDetailsScreenProps) => {
                         <View>
                             <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 16, color: colors.title  }}>Quantity:</Text>
                             <View style={{ marginTop: 15 }}>
-                                <CheckoutItems />
+                                {/* ⭐ 4. PASAMOS LAS PROPS AL COMPONENTE CheckoutItems */}
+                                <CheckoutItems 
+                                    initialQuantity={selectedQuantity}
+                                    onQuantityChange={handleQuantityChange}
+                                />
                             </View>
                         </View>
                     </View>

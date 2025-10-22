@@ -1,3 +1,5 @@
+// Navigations/RootStackParamList.ts
+
 import { NavigatorScreenParams } from "@react-navigation/native";
 import { BottomTabParamList } from "./BottomTabParamList";
 
@@ -43,7 +45,18 @@ export type RootStackParamList = {
     Components: undefined;
     Coupons: undefined;
     SavedAddresses: undefined;
-    Checkout: undefined;
+    
+    Checkout: {
+        cartItems: Array<{ 
+            id: number | string; 
+            title: string;
+            price: string;
+            quantity?: number;
+            image: any;
+            review: string;
+        }>;
+    };
+    
     Addcard: undefined;
     Payment: undefined;
     SaveAddress: undefined;

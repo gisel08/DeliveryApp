@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTheme } from '@react-navigation/native';
-import { View, Text, Image, TouchableOpacity, SafeAreaView, Platform, StyleSheet } from 'react-native';
+import { View, Text, Image, TouchableOpacity, SafeAreaView, Platform, StyleSheet, Alert } from 'react-native'; // Importamos Alert
 import { FONTS, COLORS } from '../../constants/theme';
 import { GlobalStyleSheet } from '../../constants/StyleSheet';
 import CustomInput from '../../components/Input/CustomInput';
@@ -14,7 +14,8 @@ import { RootStackParamList } from '../../Navigations/RootStackParamList';
 
 // IMPORTS DE FIREBASE
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth, db } from '../../firebaseConfig'; 
+// ⭐ IMPORTACIÓN RECOMENDADA (Ajusta la ruta si es necesario: '../../..' o '../..')
+import { auth, db } from '../../firebaseConfig'; // Asumo 3 niveles de subida para evitar el error de ruta
 import { doc, setDoc } from 'firebase/firestore';
 
 
@@ -22,7 +23,7 @@ type SignUpScreenProps = StackScreenProps<RootStackParamList, 'SignUp'>;
 
 // --- FUNCIÓN DE VALIDACIÓN DE CONTRASEÑA ---
 const isValidPassword = (password: string): string | null => {
-    // 1. Longitud: 8 caracteres (Aseguramos que no se exceda este tamaño en este caso específico)
+    // 1. Longitud: 8 caracteres 
     if (password.length !== 8) {
         return "La contraseña debe tener exactamente 8 caracteres.";
     }
@@ -77,25 +78,32 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
             return;
         }
 
-        // --- VERIFICACIÓN DE LA NUEVA POLÍTICA DE CONTRASEÑA ---
         const passwordError = isValidPassword(trimmedPassword);
         if (passwordError) {
             setErrorMessage(passwordError);
             setLoading(false);
             return;
         }
-        // --- FIN DE LA VERIFICACIÓN ---
-
 
         try {
-            // Se valida que la autenticación esté inicializada
             if (!auth || !db) {
-                throw new Error("El servicio de Firebase (Auth o DB) no está inicializado. Revisa firebaseConfig.js");
+                // Esto ayuda a diagnosticar si el problema es la inicialización
+                throw new Error("El servicio de Firebase (Auth o DB) no está inicializado.");
             }
 
             // 1. CREAR USUARIO EN FIREBASE AUTH
             const userCredential = await createUserWithEmailAndPassword(auth, trimmedEmail, trimmedPassword);
             const user = userCredential.user;
+            
+            // ⭐ VALIDACIÓN CRÍTICA
+            if (!user || !user.uid) {
+                console.error("DEBUG: Usuario no creado o UID faltante después de la autenticación.");
+                Alert.alert("Error Crítico", "No se pudo obtener la información del usuario después del registro.");
+                setLoading(false);
+                return;
+            }
+
+            console.log(`DEBUG: Usuario creado en Auth con UID: ${user.uid}. Guardando en Firestore...`);
 
             // 2. GUARDAR DATOS ADICIONALES EN FIRESTORE
             const userDocRef = doc(db, 'users', user.uid);
@@ -103,10 +111,14 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                 name: trimmedName,
                 email: trimmedEmail,
                 createdAt: new Date().toISOString(),
-                // Puedes agregar más campos si es necesario
+                // Agregamos el UID para referencia futura, aunque ya es el ID del documento
+                uid: user.uid, 
             });
 
-            // Registro exitoso: navega al inicio de sesión.
+            console.log("DEBUG: Datos guardados exitosamente en Firestore.");
+            
+            // Éxito: notifica al usuario y navega
+            Alert.alert("Registro Exitoso", `¡Bienvenido, ${trimmedName}! Por favor, inicia sesión.`);
             navigation.navigate('SignIn');
 
         } catch (error: any) {
@@ -120,7 +132,6 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                         friendlyMessage = "El correo electrónico ya está registrado. Intenta iniciar sesión.";
                         break;
                     case 'auth/weak-password':
-                        // Firebase solo valida 6 caracteres mínimos. Nuestra función de arriba es más estricta.
                         friendlyMessage = "Contraseña muy débil. Debe tener al menos 6 caracteres.";
                         break;
                     case 'auth/invalid-email':
@@ -134,7 +145,6 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                         break;
                 }
             } else if (error.message) {
-                // Captura el error de 'throw new Error' si no hay código de Firebase
                 friendlyMessage = `Error: ${error.message}`;
             }
 

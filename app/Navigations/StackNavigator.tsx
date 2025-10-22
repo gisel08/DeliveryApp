@@ -32,6 +32,11 @@ import SingleChat from "../Screens/Chat/SingleChat";
 import Call from "../Screens/Chat/Call";
 import Coupons from "../Screens/profile/Coupons";
 import Products from "../Screens/Category/Products";
+
+// ⭐ IMPORTAR LA PANTALLA 'Profile'
+import ProfileScreen from "../Screens/profile/Profile"; 
+
+// Importaciones de Shortcode (Mantenidas)
 import Components from "../Screens/Shortcode/Components";
 import AccordionScreen from "../Screens/Shortcode/Accordion";
 import BottomSheet from "../Screens/Shortcode/BottomSheet";
@@ -88,6 +93,9 @@ const StackNavigator = () => {
         <Stack.Screen name={"Notification"} component={Notification} />
         <Stack.Screen name={"Search"} component={Search} />
         <Stack.Screen name={"ProductDetails"} component={ProductDetails} />
+        
+        <Stack.Screen name={"Profile"} component={ProfileScreen} /> 
+        
         <Stack.Screen name={"EditProfile"} component={EditProfile} />
         <Stack.Screen name={"Myorder"} component={Myorder} />
         <Stack.Screen name={"WriteReview"} component={WriteReview} />
@@ -105,8 +113,7 @@ const StackNavigator = () => {
         <Stack.Screen name={"Coupons"} component={Coupons} />
         <Stack.Screen name={"Products"} component={Products} />
 
-
-
+        {/* Shortcodes (Mantenidas) */}
         <Stack.Screen name={"Components"} component={Components} />
         <Stack.Screen name={"Accordion"} component={AccordionScreen} />
         <Stack.Screen name={"BottomSheet"} component={BottomSheet} />

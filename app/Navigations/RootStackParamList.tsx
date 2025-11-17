@@ -1,13 +1,34 @@
-// Navigations/RootStackParamList.ts
+// Archivo: RootStackParamList.ts
 
 import { NavigatorScreenParams } from "@react-navigation/native";
 import { BottomTabParamList } from "./BottomTabParamList";
 
+// --- ESTRUCTURA DEL ÍTEM DEL CARRITO/PRODUCTO ---
+type CartItemForCheckout = {
+    id: number | string; 
+    title: string;
+    price: string;
+    quantity?: number;
+    image: any;
+    review: string;
+};
+
+// --- ESTRUCTURA DE LA ORDEN ---
+export interface OrderItem {
+    id: string;
+    image: any;
+    title: string;
+    price: string; // Precio total de la orden
+    review: string;
+    btntitel?: string; 
+    items?: CartItemForCheckout[]; 
+}
+
+// ⭐⭐⭐ AJUSTE CLAVE: AGREGAR PARÁMETROS DE FILTRO A 'Home' ⭐⭐⭐
 export type RootStackParamList = {
     DrawerNavigation: NavigatorScreenParams<BottomTabParamList>;
     Damo: undefined;
     ChooseLanguage: undefined;
-    QrCodeScanner: undefined;
     SignUp: undefined;
     SignIn: undefined;
     Onbording: undefined;
@@ -30,14 +51,14 @@ export type RootStackParamList = {
     Call: undefined;
     EditProfile: undefined;
     WriteReview: undefined;
-    Trackorder: undefined;
+    Trackorder: { orderData: OrderItem }; 
     Products: undefined;
     Language: undefined;
     MyCart: undefined;
     Category: undefined;
     Notifications: undefined;
     Questions: undefined;
-    ProductDetails: undefined;
+    ProductDetails: { product: any }; 
     Writereview: undefined;
     Profile: undefined;
     Wishlist: undefined;
@@ -46,15 +67,9 @@ export type RootStackParamList = {
     Coupons: undefined;
     SavedAddresses: undefined;
     
+    
     Checkout: {
-        cartItems: Array<{ 
-            id: number | string; 
-            title: string;
-            price: string;
-            quantity?: number;
-            image: any;
-            review: string;
-        }>;
+        cartItems: CartItemForCheckout[]; 
     };
     
     Addcard: undefined;
@@ -63,7 +78,10 @@ export type RootStackParamList = {
     Myorder: undefined;
     AddCard: undefined;
     Notification: undefined;
-    Home: undefined;
+    
+    // ⭐ HOME AHORA RECIBE PARÁMETROS DE FILTRADO
+    Home: { category?: string, searchTerm?: string } | undefined; 
+    
     Accordion: undefined;
     ActionModals: undefined;
     BottomSheet: undefined;
@@ -89,4 +107,5 @@ export type RootStackParamList = {
     TabStyle4: undefined;
     Datepicker: undefined;
     Search2: undefined;
+    QrCodeScanner: undefined;
 };

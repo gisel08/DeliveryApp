@@ -20,6 +20,10 @@ def reactNativeAndroidDir = new File(
   "../android"
 )
 
+ext {
+    ndkVersion = "26.1.10909125"
+}
+
 allprojects {
   repositories {
     maven {
@@ -32,6 +36,9 @@ allprojects {
     maven { url 'https://www.jitpack.io' }
   }
 }
+// File: android/app/build.gradle (ESTE ES EL ARCHIVO CORRECTO)
+
+
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"

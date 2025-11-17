@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { View, Text, SafeAreaView, Image, TouchableOpacity, Platform } from 'react-native'
-import { useTheme } from '@react-navigation/native'
+import { useTheme, RouteProp } from '@react-navigation/native'
 import { GlobalStyleSheet } from '../../constants/StyleSheet';
 import Header from '../../layout/Header';
 import {FONTS, COLORS, SIZES } from '../../constants/theme';
@@ -10,50 +10,78 @@ import { IMAGES } from '../../constants/Images';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../../Navigations/RootStackParamList';
 import { useDispatch } from 'react-redux';
-import { addToCart } from '../../redux/reducer/cartReducer'; // Asegúrate de que este reducer esté corregido
+import { addToCart } from '../../redux/reducer/cartReducer'; 
 import Button from '../../components/Button/Button';
 
+// --- INTERFAZ DEL PRODUCTO ESPERADO ---
+interface ProductItem {
+    id: string;
+    image: any;
+    title: string;
+    price: string; // Ejemplo: "$140.20"
+    review?: string; // Opcional
+    description?: string;
+    oldPrice?: string; // Precio anterior si hay descuento
+}
 
-type ProductDetailsScreenProps = StackScreenProps<RootStackParamList, 'ProductDetails'>;
+// --- TIPOS DE RUTA para recibir el producto ---
+type ProductDetailsRouteProp = RouteProp<RootStackParamList, 'ProductDetails'>;
 
-const ProductDetails = ({ navigation } : ProductDetailsScreenProps) => {
+interface ProductDetailsScreenProps {
+    navigation: StackScreenProps<RootStackParamList, 'ProductDetails'>['navigation'];
+    route: ProductDetailsRouteProp;
+}
+// --------------------------------------------------
+
+
+const ProductDetails = ({ navigation, route } : ProductDetailsScreenProps) => {
 
     const theme = useTheme();
     const { colors } : {colors : any } = theme;
 
-    const productColors = ["#B45E58", "#5F75C5", "#C58F5E", "#919191", "#A872B1", "#699156"];
+    // ⭐ 1. Extraer el producto de los parámetros de la ruta
+    const FALLBACK_PRODUCT: ProductItem = {
+        id: "FALLBACK_001", 
+        image: IMAGES.itemDetails7,
+        title: "Special Choco Chips Cake (Fallback)",
+        price: "$270.00",
+        oldPrice: "$310.00",
+        description: "There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humor.",
+    };
+    
+    // Si no hay producto, usamos el fallback. Esto asegura que el producto mostrado sea el que se pasó por la ruta.
+    const productData: ProductItem = (route.params as any)?.product || FALLBACK_PRODUCT;
 
+    // --- ESTADOS Y DATOS LOCALES ---
+    const productColors = ["#B45E58", "#5F75C5", "#C58F5E", "#919191", "#A872B1", "#699156"];
     const productWeight = ["250 G", "500 G", "750 G", "1 KG", "1.5 KG"];
 
     const [activeColor, setActiveColor] = useState(productColors[0]);
     const [activeWeight, setActiveWeight] = useState(productWeight[0]);
-    const [currentSlide, setCurrentSlide] = useState(0);
-
-    // ⭐ 1. ESTADO PARA LA CANTIDAD SELECCIONADA
     const [selectedQuantity, setSelectedQuantity] = useState(1); 
 
     const dispatch = useDispatch();
 
     const addItemToCart = () => {
-        // Usaremos un ID fijo para el ejemplo de este producto
-        const PRODUCT_ID = "CAKE_001"; 
-
-        // ⭐ 2. ENVIAMOS LA CANTIDAD AL CARRITO
+        // ⭐ 2. USAMOS LOS DATOS DINÁMICOS DEL PRODUCTO
         dispatch(addToCart({
-            id: PRODUCT_ID, // Usar un ID consistente para este producto
-            image:IMAGES.itemDetails7,
-            title:"Special Choco Chips Cake",
-            price:"$140.20",
-            review:"4.5",
-            quantity: selectedQuantity, // <-- La cantidad seleccionada por el usuario
+            id: productData.id,
+            image: productData.image,
+            title: productData.title,
+            price: productData.price,
+            review: productData.review || "5.0", // Usar el review si existe, sino un default
+            quantity: selectedQuantity,
         } as any ));
     }
     
-    // ⭐ 3. Función que se pasa a CheckoutItems para actualizar el estado
     const handleQuantityChange = (newQuantity: number) => {
         setSelectedQuantity(newQuantity);
     }
     
+    // Función simple para obtener el precio sin formato para la línea tachada
+    const getPriceWithoutFormat = (priceString: string): string => {
+        return priceString.replace(/[^0-9.]/g, '');
+    };
 
     return (
         <SafeAreaView style={[GlobalStyleSheet.container,{padding:0, backgroundColor: colors.background, flex: 1 }]}>
@@ -62,9 +90,10 @@ const ProductDetails = ({ navigation } : ProductDetailsScreenProps) => {
                     title="Product Details"
                     leftIcon={'back'}
                     rightIcon={'cart'}
-                    // La navegación ocurre después de añadir al carrito
-                    onPress={() => {addItemToCart(); navigation.navigate('MyCart')}}
-                    //cartcount={14}
+                    // ⭐ CAMBIO CLAVE: Agregamos onPressLeft para el botón de regresar
+                    onPressLeft={() => navigation.goBack()}
+                    // onPressRight para el ícono del carrito (asumiendo que así funciona tu Header)
+                    onPressRight={() => navigation.navigate('MyCart')}
                 />
             </View>
             <ScrollView
@@ -81,33 +110,48 @@ const ProductDetails = ({ navigation } : ProductDetailsScreenProps) => {
                         overflow:'hidden'
                     }}
                 >
+                    {/* ⭐ IMAGEN DINÁMICA */}
                     <Image
                         style={{ width: '100%', height:null, aspectRatio: 1 /1.2,resizeMode:'contain'}}
-                        source={IMAGES.itemDetails7}
+                        source={productData.image}
                     />
                 </View>
                 <View style={[GlobalStyleSheet.container, { marginTop:0 }]}>
                     <View style={{ marginTop: 10, marginBottom: 20 }}>
+                        {/* ⭐ TÍTULO DINÁMICO */}
                         <Text 
                             style={{ 
                                 ...FONTS.DKDisplayPatrol, 
                                 fontSize: 35, 
                                 color: colors.title
                                 }}
-                            >Special Choco Chips Cake</Text>
+                            >{productData.title}</Text>
                     </View>
                     <View style={{ flexDirection: 'row', gap: 60, }}>
                         <View>
                             <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 16, color: colors.title }}>Price:</Text>
                             <View style={{ flexDirection: 'row', alignItems:'baseline', gap: 5,}}>
-                                <Text style={{ ...FONTS.AntonSCRegular, fontSize: 30, color: COLORS.primary }}>$270</Text>
-                                <Text style={{ ...FONTS.AntonSCRegular, fontSize: 18, color: colors.text, textDecorationLine: 'line-through' }}>$310</Text>
+                                {/* ⭐ PRECIO ACTUAL DINÁMICO */}
+                                <Text style={{ ...FONTS.AntonSCRegular, fontSize: 30, color: COLORS.primary }}>
+                                    {productData.price}
+                                </Text>
+                                {/* ⭐ PRECIO ANTERIOR DINÁMICO (Si está definido) */}
+                                {productData.oldPrice && (
+                                    <Text style={{ ...FONTS.AntonSCRegular, fontSize: 18, color: colors.text, textDecorationLine: 'line-through' }}>
+                                        {productData.oldPrice}
+                                    </Text>
+                                )}
+                                {!productData.oldPrice && (
+                                     <Text style={{ ...FONTS.AntonSCRegular, fontSize: 18, color: colors.text, textDecorationLine: 'line-through' }}>
+                                        {/* ⭐ CORRECCIÓN: Usar parseFloat para convertir el string a número antes de multiplicar */}
+                                        ${(parseFloat(getPriceWithoutFormat(productData.price)) * 1.15).toFixed(2)}
+                                    </Text>
+                                )}
                             </View>
                         </View>
                         <View>
                             <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 16, color: colors.title  }}>Quantity:</Text>
                             <View style={{ marginTop: 15 }}>
-                                {/* ⭐ 4. PASAMOS LAS PROPS AL COMPONENTE CheckoutItems */}
                                 <CheckoutItems 
                                     initialQuantity={selectedQuantity}
                                     onQuantityChange={handleQuantityChange}
@@ -151,7 +195,10 @@ const ProductDetails = ({ navigation } : ProductDetailsScreenProps) => {
                     <View style={{ marginTop: 10 }}>
                         <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 16, color: colors.title}}>Description:</Text>
                         <View>
-                            <Text style={{ ...FONTS.fontRegular, fontSize: 18, color: colors.title, opacity: 0.7, marginTop: 10,lineHeight:24 }}>There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humor.</Text>
+                            {/* ⭐ DESCRIPCIÓN DINÁMICA */}
+                            <Text style={{ ...FONTS.fontRegular, fontSize: 18, color: colors.title, opacity: 0.7, marginTop: 10,lineHeight:24 }}>
+                                {productData.description || "No description available for this product."}
+                            </Text>
                         </View>
                     </View>
                 </View>
@@ -194,4 +241,4 @@ const ProductDetails = ({ navigation } : ProductDetailsScreenProps) => {
     )
 }
 
-export default ProductDetails
+export default ProductDetails;

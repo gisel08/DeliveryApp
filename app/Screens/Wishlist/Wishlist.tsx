@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { View, Text, TouchableOpacity, SafeAreaView, Platform } from 'react-native'
 import { useTheme } from '@react-navigation/native'
 import { COLORS, FONTS, SIZES } from '../../constants/theme';
@@ -16,14 +16,14 @@ import { removeFromwishList } from '../../redux/reducer/wishListReducer';
 
 const sliderData = [
     {
-        title: "All",
+        title: "Todo", // Traducción de "All"
         active: true,
     },
     {
-        title: "Cookies",
+        title: "Galletas", // Traducción de "Cookies"
     },
     {
-        title: "Cakes",
+        title: "Pasteles", // Traducción de "Cakes"
     },
     {
         title: "Croissant",
@@ -52,10 +52,56 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
         dispatch(removeFromwishList(data));
     }
 
-    const [activeSize1, setActiveSize1] = useState(sliderData[0]);
+    const [activeFilter, setActiveFilter] = useState(sliderData[0]);
+
+    // Lógica de Filtrado y CÁLCULO DE TOTAL (usando useMemo para optimización)
+    const { filteredWishlist, totalAmount } = useMemo(() => {
+        const activeTitle = activeFilter.title;
+        
+        let listToUse;
+
+        // 1. Aplicar filtro
+        if (activeTitle === "Todo") {
+            listToUse = wishList;
+        } else {
+            // Asegúrate de que el objeto 'item' tenga la propiedad 'category' y 'price'
+            listToUse = wishList.filter((item: any) => item.category === activeTitle);
+        }
+
+        // 2. Calcular el monto total
+        const calculatedTotalAmount = listToUse.reduce((sum: number, item: any) => {
+            // ⭐⭐⭐ CÓDIGO CORREGIDO: Limpiar la cadena de precio antes de convertir a número ⭐⭐⭐
+            const priceString = String(item.price);
+            
+            // Eliminar caracteres no numéricos como '$', ',', y espacios
+            const cleanedPriceString = priceString.replace(/[^0-9.]/g, ''); 
+            
+            // Convertir a número flotante. Si falla, usamos 0.
+            const itemPrice = parseFloat(cleanedPriceString) || 0; 
+            // ⭐⭐⭐ FIN CÓDIGO CORREGIDO ⭐⭐⭐
+
+            return sum + itemPrice;
+        }, 0); 
+
+        // Devolvemos tanto la lista filtrada como el total calculado
+        return { 
+            filteredWishlist: listToUse, 
+            totalAmount: calculatedTotalAmount.toFixed(2) // Formateamos a 2 decimales para la moneda
+        };
+        
+    }, [wishList, activeFilter]); 
+
+    const totalItems = filteredWishlist.length;
+
+    // Función para manejar el clic en el botón de filtro
+    const handleFilterPress = (data: typeof sliderData[0]) => {
+        setActiveFilter(data);
+    }
+
 
     return (
         <SafeAreaView style={{ backgroundColor: colors.background, flex: 1 }}>
+            {/* --- Encabezado --- */}
             <View
                 style={[{
                     shadowColor: 'rgba(50, 21, 17, 0.10)',
@@ -87,11 +133,11 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
                     }]}
                     >
                         <View style={{}}>
-                            <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 18, color: colors.title, textAlign: 'left' }}>Wishlist</Text>
+                            <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 18, color: colors.title, textAlign: 'left' }}>Mi Lista de Deseos</Text>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                                <Text style={{ ...FONTS.fontBold, fontSize: 14, color:COLORS.primary }}>{wishList.length}<Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.title }}> Items</Text></Text>
+                                <Text style={{ ...FONTS.fontBold, fontSize: 14, color:COLORS.primary }}>{totalItems}<Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.title }}> Artículos</Text></Text>
                                 <View style={{ height: 4, width: 4, backgroundColor: colors.title, transform: [{ rotate: '45deg' }] }}></View>
-                                <Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.title }}>Total:<Text style={{ ...FONTS.fontBold,color:COLORS.primary }}> $213</Text></Text>
+                                <Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.title }}>Total:<Text style={{ ...FONTS.fontBold,color:COLORS.primary }}> ${totalAmount}</Text></Text> {/* Usando el total calculado */}
                             </View>
                         </View>
                         <View style={{}}>
@@ -105,6 +151,8 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
                     </View>
                 </View>
             </View>
+
+            {/* --- Filtros de Categoría (Solo si hay items) --- */}
             <View style={[GlobalStyleSheet.container,{flex:1}]}>
                 {wishList.length > 0 ? 
                     <View style={{ marginHorizontal: -15,marginBottom:15 }}>
@@ -119,7 +167,7 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
                                         <TouchableOpacity
                                             key={index}
                                             activeOpacity={0.5}
-                                            onPress={() => {setActiveSize1(data) ; navigation.navigate('Products')}}
+                                            onPress={() => handleFilterPress(data)} // Usando la función de filtro
                                             style={[{
                                                 backgroundColor:colors.card,
                                                 borderRadius:30,
@@ -129,10 +177,10 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
                                                 marginTop:5,
                                                 paddingHorizontal: 25,
                                                 paddingVertical: 5
-                                            },activeSize1 === data && {
+                                            },activeFilter === data && { // Usando activeFilter
                                                 backgroundColor:COLORS.primary,
                                             }]}>
-                                            <Text style={[{ ...FONTS.DKDisplayPatrol, fontSize: 16, color:colors.title },activeSize1 === data &&{color:COLORS.white}]}>{data.title}</Text>
+                                            <Text style={[{ ...FONTS.DKDisplayPatrol, fontSize: 16, color:colors.title },activeFilter === data &&{color:COLORS.white}]}>{data.title}</Text>
                                         </TouchableOpacity>
                                     )
                                 })}
@@ -142,6 +190,8 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
                     :
                     null
                 } 
+                
+                {/* --- Lista de Items Filtrada --- */}
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{
@@ -153,7 +203,8 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
                     }}
                 >
                     <View style={[GlobalStyleSheet.row]}>
-                        {wishList.map((data:any, index:any) => {
+                        {/* Iteramos sobre la lista FILTRADA: filteredWishlist */}
+                        {filteredWishlist.map((data:any, index:any) => {
                             return (
                                 <View key={index} style={[GlobalStyleSheet.col50, { marginBottom: 20 }]}>
                                     <CardStyle1
@@ -167,44 +218,69 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
                                         likebtn
                                         onPress1={() => removeItemFromWishList(data.id)}
                                         onPress2={() =>{addItemToCart(data) ; navigation.navigate('MyCart')}}
-                                        onPress={() => navigation.navigate('ProductDetails')}
+                                        // ⭐⭐⭐ CÓDIGO CORREGIDO: Usar la clave 'product' para coincidir con Home.tsx ⭐⭐⭐
+                                        onPress={() => navigation.navigate('ProductDetails', { product: data })}
                                     />
                                 </View>
                             )
                         })}
+
+                        {/* --- Mensaje de Lista Vacía --- */}
                         {wishList.length === 0 && 
-                               <View
+                            <View
+                                style={{
+                                    alignItems:'center',
+                                    justifyContent:'center',
+                                    marginTop:110
+                                }}
+                            >
+                                <View
                                     style={{
+                                        height:60,
+                                        width:60,
+                                        borderRadius:60,
                                         alignItems:'center',
                                         justifyContent:'center',
-                                        marginTop:110
+                                        backgroundColor:theme.dark ? 'rgba(255,255,255,0.15)':COLORS.primaryLight,
+                                        marginBottom:20,
                                     }}
                                 >
-                                    <View
-                                        style={{
-                                            height:60,
-                                            width:60,
-                                            borderRadius:60,
-                                            alignItems:'center',
-                                            justifyContent:'center',
-                                            backgroundColor:theme.dark ? 'rgba(255,255,255,0.15)':COLORS.primaryLight,
-                                            marginBottom:20,
-                                        }}
-                                    >
-                                        <Feather color={colors.title} size={24} name='heart'/>
-                                    </View>
-                                    <Text style={{...FONTS.h5,color:colors.title,marginBottom:8}}>Your Wishlist is Empty!</Text>    
-                                    <Text
-                                        style={{
-                                            ...FONTS.fontSm,
-                                            color:colors.text,
-                                            textAlign:'center',
-                                            paddingHorizontal:40,
-                                            marginBottom:30,
-                                        }}
-                                    >Add Product to you favourite and shop now.</Text>
+                                    <Feather color={colors.title} size={24} name='heart'/>
                                 </View>
-                            }
+                                <Text style={{...FONTS.h5,color:colors.title,marginBottom:8}}>¡Tu Lista de Deseos está Vacía!</Text>
+                                <Text
+                                    style={{
+                                        ...FONTS.fontSm,
+                                        color:colors.text,
+                                        textAlign:'center',
+                                        paddingHorizontal:40,
+                                        marginBottom:30,
+                                    }}
+                                >Añade productos a tus favoritos y compra ahora.</Text>
+                            </View>
+                        }
+
+                         {/* --- Mensaje de Filtro sin Resultados --- */}
+                         {wishList.length > 0 && filteredWishlist.length === 0 &&
+                            <View
+                                style={{
+                                    alignItems:'center',
+                                    justifyContent:'center',
+                                    marginTop:110
+                                }}
+                            >
+                                <Text style={{...FONTS.h5,color:colors.title,marginBottom:8}}>¡No hay resultados!</Text> 
+                                <Text
+                                    style={{
+                                        ...FONTS.fontSm,
+                                        color:colors.text,
+                                        textAlign:'center',
+                                        paddingHorizontal:40,
+                                        marginBottom:30,
+                                    }}
+                                >No tienes artículos de "{activeFilter.title}" en tu lista de deseos.</Text>
+                            </View>
+                        }
                     </View>
                 </ScrollView>
             </View>
@@ -212,4 +288,4 @@ const Wishlist = ({ navigation } : WishlistScreenProps) => {
     )
 }
 
-export default Wishlist
+export default Wishlist;

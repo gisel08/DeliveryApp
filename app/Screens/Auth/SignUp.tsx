@@ -14,8 +14,7 @@ import { RootStackParamList } from '../../Navigations/RootStackParamList';
 
 // IMPORTS DE FIREBASE
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-// ⭐ IMPORTACIÓN RECOMENDADA (Ajusta la ruta si es necesario: '../../..' o '../..')
-import { auth, db } from '../../firebaseConfig'; // Asumo 3 niveles de subida para evitar el error de ruta
+import { auth, db } from '../../firebaseConfig'; 
 import { doc, setDoc } from 'firebase/firestore';
 
 
@@ -23,9 +22,8 @@ type SignUpScreenProps = StackScreenProps<RootStackParamList, 'SignUp'>;
 
 // --- FUNCIÓN DE VALIDACIÓN DE CONTRASEÑA ---
 const isValidPassword = (password: string): string | null => {
-    // 1. Longitud: 8 caracteres 
-    if (password.length !== 8) {
-        return "La contraseña debe tener exactamente 8 caracteres.";
+    if (password.length < 8) {
+        return "La contraseña debe tener 8 caracteres o más."; // Mensaje actualizado
     }
     // 2. Letras mayúsculas y minúsculas
     if (!(/[a-z]/.test(password) && /[A-Z]/.test(password))) {
@@ -95,7 +93,7 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
             const userCredential = await createUserWithEmailAndPassword(auth, trimmedEmail, trimmedPassword);
             const user = userCredential.user;
             
-            // ⭐ VALIDACIÓN CRÍTICA
+            // VALIDACIÓN CRÍTICA
             if (!user || !user.uid) {
                 console.error("DEBUG: Usuario no creado o UID faltante después de la autenticación.");
                 Alert.alert("Error Crítico", "No se pudo obtener la información del usuario después del registro.");
@@ -132,7 +130,8 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                         friendlyMessage = "El correo electrónico ya está registrado. Intenta iniciar sesión.";
                         break;
                     case 'auth/weak-password':
-                        friendlyMessage = "Contraseña muy débil. Debe tener al menos 6 caracteres.";
+                        // Nota: Firebase tiene su propia validación mínima de 6 caracteres
+                        friendlyMessage = "Contraseña muy débil. Debe tener al menos 6 caracteres."; 
                         break;
                     case 'auth/invalid-email':
                         friendlyMessage = "El formato del correo electrónico no es válido.";
@@ -185,25 +184,30 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                 </View>
                 <View style={[GlobalStyleSheet.container, { paddingHorizontal: 30, paddingTop: 20 }]}>
                     <View>
-                        <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 28, color: colors.title, marginBottom: 5,textTransform:'uppercase' }}>Create your account</Text>
-                        <Text style={{ ...FONTS.fontRegular, fontSize: 16, color: colors.text }}>Welcome back! Please enter your details</Text>
+                        {/* Título principal */}
+                        <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 28, color: colors.title, marginBottom: 5,textTransform:'uppercase' }}>Crea tu cuenta</Text>
+                        {/* Subtítulo */}
+                        <Text style={{ ...FONTS.fontRegular, fontSize: 16, color: colors.text }}>¡Bienvenido/a de nuevo! Por favor, ingresa tus datos.</Text>
                     </View>
 
                     {/* CAMPO: NAME */}
                     <View style={{ marginBottom: 15, marginTop: 30 }}>
-                        <Text style={{ ...FONTS.fontRegular, fontSize: 16, color: colors.textLight,marginBottom:5  }}>Name<Text style={{ color: '#FF0000' }}>*</Text></Text>
+                        {/* Etiqueta del campo */}
+                        <Text style={{ ...FONTS.fontRegular, fontSize: 16, color: colors.textLight,marginBottom:5  }}>Nombre<Text style={{ color: '#FF0000' }}>*</Text></Text>
                         <CustomInput
                             onFocus={() => setisFocused(true)}
                             onBlur={() => setisFocused(false)}
                             isFocused={isFocused}
                             onChangeText={setName} 
                             value={name}
+                            placeholder="Ingresa tu nombre"
                         />
                     </View>
                     
                     {/* CAMPO: EMAIL */}
                     <View style={{ marginBottom: 15 }}>
-                        <Text style={{  ...FONTS.fontRegular, fontSize: 16, color: colors.textLight,marginBottom:5  }}>Email Address<Text style={{ color: '#FF0000' }}>*</Text></Text>
+                        {/* Etiqueta del campo */}
+                        <Text style={{  ...FONTS.fontRegular, fontSize: 16, color: colors.textLight,marginBottom:5  }}>Correo Electrónico<Text style={{ color: '#FF0000' }}>*</Text></Text>
                         <CustomInput
                             onFocus={() => setisFocused2(true)}
                             onBlur={() => setisFocused2(false)}
@@ -212,14 +216,16 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                             value={email}
                             keyboardType="email-address"
                             autoCapitalize="none"
+                            placeholder="nombre@ejemplo.com"
                         />
                     </View>
 
                     {/* CAMPO: PASSWORD */}
                     <View>
                         <Text style={{  ...FONTS.fontRegular, fontSize: 16, color: colors.textLight,marginBottom:5  }}>
+                            {/* Etiqueta del campo con instrucción (MODIFICADO) */}
                             Contraseña<Text style={{ color: '#FF0000' }}>*</Text>
-                            <Text style={{ fontSize: 12, color: colors.text, opacity: 0.6 }}> (8 caracteres, Mayús/Minús, Núm, Símbolo)</Text>
+                            <Text style={{ fontSize: 12, color: colors.text, opacity: 0.6 }}> (Mínimo 8 caracteres, Mayús/Minús, Núm, Símbolo)</Text>
                         </Text>
                         <CustomInput
                             onFocus={() => setisFocused3(true)}
@@ -229,7 +235,6 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                             onChangeText={setPassword}
                             value={password}
                             secureTextEntry={true}
-                            maxLength={8} // Limita la entrada a 8 caracteres
                         />
                     </View>
 
@@ -241,8 +246,9 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                     ) : null}
 
                     <View style={{ marginTop: 32 }}>
+                        {/* Texto del botón de registro */}
                         <Button
-                          title={loading ? 'Cargando...' : 'Sign Up'} 
+                          title={loading ? 'Cargando...' : 'Registrarse'} 
                           onPress={handleSignUp} 
                           color={theme.dark ? COLORS.white :COLORS.primary}
                           text={colors.card}
@@ -264,12 +270,13 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                                     backgroundColor: colors.title,
                                 }}
                             />
+                            {/* Separador OR */}
                             <Text style={{
                                 ...FONTS.fontRegular,
                                 color: colors.title,
                                 marginHorizontal: 14,
                                 fontSize: 13
-                            }}>Or continue with</Text>
+                            }}>O continúa con</Text>
                             <View
                                 style={{
                                     height: 1,
@@ -278,20 +285,7 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                                 }}
                             />
                         </View>
-                        <View style={{ marginBottom: 10 }}>
-                            <SocialBtn
-                                icon={<Image style={{ height: 20, width: 20, resizeMode: 'contain' }} source={IMAGES.google2} />}
-                                text={'Sign in with google'}
-                                textcolor
-                            />
-                        </View>
-                        <View>
-                            <SocialBtn
-                                icon={<FontAwesome name='apple' size={20} color={colors.title} />}
-                                text={'Sign in with apple'}
-                                textcolor
-                            />
-                        </View>
+                        
                     </View>
                 </View>
                 <View 
@@ -304,15 +298,17 @@ const SignUp = ({ navigation } : SignUpScreenProps) => {
                         marginBottom:10 
                     }]}
                 >
-                    <Text style={{ ...FONTS.fontRegular, fontSize: 16, color: colors.title }}>Already have and account? </Text>
+                    {/* ¿Ya tienes cuenta? */}
+                    <Text style={{ ...FONTS.fontRegular, fontSize: 16, color: colors.title }}>¿Ya tienes una cuenta? </Text>
                     <TouchableOpacity
                         onPress={() => navigation.navigate('SignIn')}
                     >
+                        {/* Botón Ir a Iniciar Sesión */}
                         <Text style={{
                             ...FONTS.fontRegular,
                             fontSize:16,
                             color:COLORS.primary
-                        }}>Sign In</Text>
+                        }}>Iniciar Sesión</Text>
                     </TouchableOpacity>
                 </View>
             </SafeAreaView>

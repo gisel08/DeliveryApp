@@ -205,20 +205,6 @@ const SignIn = ({ navigation } : SignInScreenProps) => {
                                 }}
                             />
                         </View>
-                        <View style={{ marginBottom: 10 }}>
-                            <SocialBtn
-                                icon={<Image style={{ height: 20, width: 20, resizeMode: 'contain' }} source={IMAGES.google2} />}
-                                text={'Ingresar con Google'}
-                                textcolor
-                            />
-                        </View>
-                        <View>
-                            <SocialBtn
-                                icon={<FontAwesome name='apple' size={20} color={colors.title} />}
-                                text={'Ingresar con Apple'}
-                                textcolor
-                            />
-                        </View>
                     </View>
                 </View>
                 <View 

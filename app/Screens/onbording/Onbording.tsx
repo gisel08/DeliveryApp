@@ -22,7 +22,7 @@ const Onbording = ({ navigation } : OnbordingScreenProps) => {
                 source={IMAGES.onboardingpic1}
             />
             <ScrollView contentContainerStyle={{ flexGrow:1 }}>
-                <View 
+                <View
                     style={[
                         GlobalStyleSheet.container,
                         {
@@ -39,13 +39,15 @@ const Onbording = ({ navigation } : OnbordingScreenProps) => {
                         source={Platform.OS === 'web' ? IMAGES.onboardingVector2 : IMAGES.onboardingVector}
                     />
                     <View style={{paddingHorizontal:30,paddingBottom:20}}>
-                        <Text style={{ ...FONTS.DKDisplayPatrol,fontSize:50, textAlign:'center', color:colors.title,textTransform:'uppercase' }}><Text style={{color:COLORS.primary}}>Welcome</Text> to our sweet bakery <Text style={{color:COLORS.primary}}>haven</Text>!</Text>
-                        <Text style={{ ...FONTS.fontRegular, fontSize: 18, textAlign:'center', lineHeight: 24, color:colors.title, paddingTop: 10,paddingHorizontal:40 }}>The most delicious cakes with the best quality is here..</Text>
+                        <Text style={{ ...FONTS.DKDisplayPatrol,fontSize:50, textAlign:'center', color:colors.title,textTransform:'uppercase' }}>
+                            <Text style={{color:COLORS.primary}}>¡Bienvenido</Text> a nuestro dulce rincón de repostería <Text style={{color:COLORS.primary}}>!</Text>
+                        </Text>
+                        <Text style={{ ...FONTS.fontRegular, fontSize: 18, textAlign:'center', lineHeight: 24, color:colors.title, paddingTop: 10,paddingHorizontal:40 }}>Los pasteles más deliciosos con la mejor calidad están aquí.</Text>
                     </View>
                     <View style={GlobalStyleSheet.container}>
                         <View style={{ paddingHorizontal: 20, paddingBottom: 5, paddingTop: 0 }}>
                             <Button
-                                title={'Let’s get Started'}
+                                title={'Empecemos'} // Traducido de 'Let’s get Started'
                                 onPress={() => navigation.navigate('SignIn')}
                                 color={theme.dark ? COLORS.white :COLORS.primary}
                                 text={colors.card}

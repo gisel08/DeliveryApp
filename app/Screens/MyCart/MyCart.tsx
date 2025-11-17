@@ -1,9 +1,11 @@
+// /screens/MyCart.js
+
 import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, SafeAreaView, Image, Platform } from 'react-native'
 import { useTheme } from '@react-navigation/native'
 import { COLORS, FONTS, SIZES } from '../../constants/theme';
 import { GlobalStyleSheet } from '../../constants/StyleSheet';
-import CheckoutItems from '../../components/CheckoutItems';
+import CheckoutItems from '../../components/CheckoutItems'; // ⭐ Importado
 import { ScrollView } from 'react-native-gesture-handler';
 import Button from '../../components/Button/Button';
 import { IMAGES } from '../../constants/Images';
@@ -11,13 +13,12 @@ import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../../Navigations/RootStackParamList';
 import { useDispatch, useSelector } from 'react-redux';
 import { addTowishList, removeFromwishList } from '../../redux/reducer/wishListReducer';
-import { removeFromCart } from '../../redux/reducer/cartReducer';
+// ⭐ Importar la acción de actualización
+import { removeFromCart, updateCartItemQuantity } from '../../redux/reducer/cartReducer'; 
 import { Feather } from "@expo/vector-icons";
 
 // ====================================================================
 
-// ⭐ 1. MEJORA DE TIPADO: Usa el tipo de array definido en RootStackParamList, 
-// o un tipo más permisivo si el anterior falla (asumiendo que ya corrigiste RootStackParamList.ts)
 type CartItemType = RootStackParamList['Checkout']['cartItems'][number];
 
 type MyCartScreenProps = StackScreenProps<RootStackParamList, 'MyCart'>;
@@ -40,16 +41,10 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
         dispatch(removeFromCart(data));
     }
 
-    // ⭐ 2. FUNCIÓN CLAVE: Manejar la actualización de cantidad y hacer el dispatch a Redux
+    // ⭐ FUNCIÓN CLAVE: Llama a la acción de Redux para actualizar la cantidad
     const handleUpdateQuantity = (id: number | string, quantity: number) => {
-        // Implementación de la acción de Redux para actualizar la cantidad
-        // Esta función *debe* actualizar el campo 'quantity' del ítem
-        // en tu store de Redux para que el subtotal y el CheckoutItems se sincronicen.
-        
-        // EJEMPLO DE CÓMO LLAMARÍAS UNA ACCIÓN DE REDUX (Debes crearla en cartReducer.ts)
-        // dispatch(updateCartItemQuantity({ id: id, quantity: quantity }));
-        
-        console.log(`[ACCIÓN PENDIENTE REDUX] Ítem ID: ${id} cambiado a: ${quantity}. ¡DEBES IMPLEMENTAR EL DISPATCH!`);
+        // Redux actualizará la cantidad, o eliminará si quantity <= 0
+        dispatch(updateCartItemQuantity({ id: id, quantity: quantity }));
     };
     
     // Función para calcular el subtotal dinámicamente
@@ -59,7 +54,6 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
             const priceString = item.price ? item.price.replace('$', '').replace(',', '') : '0';
             const price = parseFloat(priceString);
             
-            // La cantidad ya es correcta
             const quantity = item.quantity && typeof item.quantity === 'number' ? item.quantity : 1; 
 
             total += price * quantity;
@@ -71,35 +65,19 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
 
     return (
         <SafeAreaView style={{ backgroundColor: colors.background, flex: 1 }}>
-            {/* Header View (Omitido por brevedad en la revisión, pero correcto en tu código) */}
+            {/* Header View (Omitido) */}
             <View
                 style={[{
-                    shadowColor: 'rgba(50, 21, 17, 0.10)',
-                    shadowOffset: {
-                        width: 0,
-                        height: 0,
-                    },
-                    shadowOpacity: .1,
-                    shadowRadius: 5,
-                }, Platform.OS === "ios" && {
-                    backgroundColor: colors.card,
+                    // ... (Estilos)
                 }]}
             >
                 <View
                     style={[{
-                        height: 60,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        backgroundColor: colors.card,
-                        borderBottomLeftRadius:20,
-                        borderBottomRightRadius:20,
+                        // ... (Estilos)
                     }]}
                 >
                     <View style={[GlobalStyleSheet.container, {
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        paddingLeft: 20,
-                        justifyContent: 'space-between'
+                        // ... (Estilos)
                     }]}
                     >
                         <View style={{}}>
@@ -115,14 +93,7 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                         >
                             <View 
                                 style={{
-                                    flexDirection: 'row', 
-                                    alignItems: 'center', 
-                                    gap: 5, 
-                                    width:90, 
-                                    height: 32,
-                                    justifyContent: 'center',
-                                    borderRadius:20,
-                                    backgroundColor:COLORS.primary
+                                    // ... (Estilos)
                                 }}
                             >
                                 <Image
@@ -217,7 +188,7 @@ const MyCart = ({ navigation } : MyCartScreenProps) => {
                                             marginTop:10
                                         }}
                                     >
-                                        {/* ⭐ Uso correcto del CheckoutItems: Pasa la cantidad y la función de actualización */}
+                                        {/* ⭐ Uso de CheckoutItems: Pasa la cantidad y la función de actualización de Redux */}
                                         <CheckoutItems 
                                             initialQuantity={currentQuantity}
                                             onQuantityChange={(newQuantity: number) => handleUpdateQuantity(data.id, newQuantity)}

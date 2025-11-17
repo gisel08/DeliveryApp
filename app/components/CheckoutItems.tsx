@@ -1,3 +1,5 @@
+// /components/CheckoutItems.js
+
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@react-navigation/native';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
@@ -26,10 +28,14 @@ const CheckoutItems: React.FC<CheckoutItemsProps> = ({ initialQuantity, onQuanti
     }, [initialQuantity]);
 
     const handleDecrement = () => {
-        if (itemQuantity > 1) {
-            const newCount = itemQuantity - 1;
+        // ⭐ CAMBIO CLAVE: Permite que baje a 0 para que el padre (MyCart) le notifique a Redux que debe eliminarse.
+        // Si estaba en 1, newCount será 0.
+        const newCount = itemQuantity - 1;
+        
+        // El componente local no permite valores negativos para la UX, el resto lo hace Redux.
+        if (newCount >= 0) {
             setItemQuantity(newCount);
-            // Notifica el cambio al componente padre
+            // Notifica el cambio al componente padre (MyCart.js)
             onQuantityChange(newCount);
         }
     };
@@ -50,14 +56,20 @@ const CheckoutItems: React.FC<CheckoutItemsProps> = ({ initialQuantity, onQuanti
         >
             <TouchableOpacity
                 onPress={handleDecrement}
-                style={{
-                    height: 30,
-                    width: 30,
-                    backgroundColor:colors.card,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius:SIZES.radius
-                }}
+                // ⭐ Deshabilita visualmente el botón si ya está en 1 (opcional, pero mejora la UX)
+                // Se ha cambiado la opacidad para indicar que no se puede bajar más
+                style={[
+                    {
+                        height: 30,
+                        width: 30,
+                        backgroundColor:colors.card,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius:SIZES.radius
+                    },
+                    itemQuantity === 1 && { opacity: 0.5 } // Baja la opacidad si es 1
+                ]}
+                // Si está en 1, el botón sigue funcionando pero enviará 0 a Redux, lo cual lo elimina.
             >
                 <Feather size={14} color={colors.title} name='minus' />
             </TouchableOpacity>

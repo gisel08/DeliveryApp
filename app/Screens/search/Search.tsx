@@ -1,49 +1,34 @@
+// Archivo: Search.js
+
 import React, { useState } from 'react'
-import { View, Text, SafeAreaView, Image, TouchableOpacity, TextInput, Platform } from 'react-native'
+import { View, Text, SafeAreaView, Image, TouchableOpacity, TextInput, Platform, StyleSheet } from 'react-native'
 import { useTheme } from '@react-navigation/native'
 import { GlobalStyleSheet } from '../../constants/StyleSheet';
-import { COLORS, FONTS, SIZES } from '../../constants/theme';
+import { COLORS, FONTS } from '../../constants/theme';
 import { ScrollView } from 'react-native-gesture-handler';
 import { IMAGES } from '../../constants/Images';
+// ⭐ CORRECCIÓN: StackScreenProps debe importarse desde @react-navigation/stack
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../../Navigations/RootStackParamList';
+import Feather from 'react-native-vector-icons/Feather';
 
 
+// --- DATOS CLAVE ---
 const SearchData = [
-    {
-        title: "All",
-    },
-    {
-        title: "Cookies",
-    },
-    {
-        title: "Cakes",
-    },
-    {
-        title: "Croissant",
-    },
-    {
-        title: "Bagel",
-    },
+    { title: "Todo", key: "ALL" },
+    { title: "Galletas", key: "GALLETAS" },
+    { title: "Pasteles", key: "PASTELES" },
+    { title: "Croissant", key: "CROISSANT" },
+    { title: "Bagel", key: "BAGEL" },
 ]
 
-const SearchHistoryData = [
-    {
-        title: "Woman Fashion Watch",
-    },
-    {
-        title: "Man Watch",
-    },
-    {
-        title: "Girl Watch",
-    },
-    {
-        title: "Sports Watch",
-    },
-    {
-        title: "Child Watch",
-    },
-]
+const initialSearchHistoryData = [
+    { title: "Reloj de Moda para Mujer", key: "MUJER" },
+    { title: "Reloj de Hombre", key: "HOMBRE" },
+    { title: "Reloj de Niña", key: "NINA" },
+    { title: "Reloj Deportivo", key: "DEPORTIVO" },
+    { title: "Reloj de Niño", key: "NINO" },
+];
 
 type SearchScreenProps = StackScreenProps<RootStackParamList, 'Search'>;
 
@@ -52,36 +37,43 @@ const Search = ({ navigation } : SearchScreenProps) => {
     const theme = useTheme();
     const { colors } : {colors : any } = theme;
 
-    const [items, setItems] = useState(SearchHistoryData);
+    const [searchText, setSearchText] = useState('');
+    const [activeFilter, setActiveFilter] = useState(SearchData[0]);
+    const [showHistory, setShowHistory] = useState(initialSearchHistoryData); 
 
-    const [activeSize1, setActiveSize1] = useState(SearchData[0]);
+    // ⭐ FUNCIÓN DE BÚSQUEDA Y NAVEGACIÓN A DRAWERNAVIGATION
+    const handleSearchNavigation = (term: string, filterKey: string) => {
+        navigation.navigate('DrawerNavigation', {
+            screen: 'BottomNavigation',
+            params: {
+                screen: 'Home',
+                params: { 
+                    category: filterKey, 
+                    searchTerm: term.trim() 
+                }
+            }
+        });
+    };
+
+    const handleFilterPress = (data: typeof SearchData[0]) => {
+        setActiveFilter(data);
+        handleSearchNavigation("", data.key); 
+    };
 
     const removeItem = () => {
-        setItems([]);
+        setShowHistory([]);
     };
-
-    const [show, setshow] = useState(SearchHistoryData);
-
 
     const removeItem2 = (indexToRemove: number) => {
-        setshow(prevItems => prevItems.filter((item, index) => index !== indexToRemove));
+        setShowHistory(prevItems => prevItems.filter((item, index) => index !== indexToRemove));
     };
+
 
     return (
         <SafeAreaView style={{ backgroundColor: colors.background, flex: 1 }}>
             <View style={[GlobalStyleSheet.container, { paddingBottom: 10, }]}>
+                {/* --- Barra de Búsqueda --- */}
                 <View
-                    style={[{
-                        shadowColor: 'rgba(50, 21, 17, 0.10)',
-                        shadowOffset: {
-                            width: 0,
-                            height: 0,
-                        },
-                        shadowOpacity: .1,
-                        shadowRadius: 5,
-                    }, Platform.OS === "ios" && {
-                        backgroundColor: colors.card,
-                    }]}
                 >
                     <View 
                         style={{ 
@@ -123,12 +115,17 @@ const Search = ({ navigation } : SearchScreenProps) => {
                         >
                             <TextInput
                                 style={{ ...FONTS.fontRegular, fontSize: 16, color: colors.text, paddingLeft: 20,flex:1 }}
-                                placeholder='Search Best items for You'
+                                placeholder='Busca los mejores artículos para ti'
                                 placeholderTextColor={COLORS.text}
+                                value={searchText}
+                                onChangeText={(text) => setSearchText(text)}
+                                onSubmitEditing={() => handleSearchNavigation(searchText, activeFilter.key)}
                             />
                         </View>
                     </View>
                 </View>
+                
+                {/* --- Filtros de Categoría --- */}
                 <View style={{marginHorizontal:-15,marginTop:10}}> 
                     <ScrollView
                         horizontal
@@ -140,7 +137,7 @@ const Search = ({ navigation } : SearchScreenProps) => {
                                 return (
                                     <TouchableOpacity
                                         key={index}
-                                        onPress={() => {setActiveSize1(data) ; navigation.navigate('Products')}}
+                                        onPress={() => handleFilterPress(data)} 
                                         activeOpacity={0.7}
                                         style={[{
                                             backgroundColor:colors.card,
@@ -151,34 +148,35 @@ const Search = ({ navigation } : SearchScreenProps) => {
                                             marginTop: 10,
                                             paddingHorizontal: 25,
                                             paddingVertical: 5
-                                        },activeSize1 === data && {
+                                        },activeFilter.key === data.key && {
                                             backgroundColor:COLORS.primary,
                                         }]}>
-                                        <Text style={[{ ...FONTS.DKDisplayPatrol, fontSize: 16, color:colors.title,lineHeight:18 },activeSize1 === data &&{color:COLORS.white}]}>{data.title}</Text>
+                                        <Text style={[{ ...FONTS.DKDisplayPatrol, fontSize: 16, color:colors.title,lineHeight:18 },activeFilter.key === data.key &&{color:COLORS.white}]}>{data.title}</Text>
                                     </TouchableOpacity>
                                 )
                             })}
                         </View>
                     </ScrollView>
                 </View>
-                {items.length > 0 &&
+
+                {/* --- Historial de Búsqueda --- */}
+                {showHistory.length > 0 &&
                     <View style={{ marginTop: 15 }}>
-                         {show.length > 0 && 
                             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                                <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 20, color: colors.title}}>Search History</Text>
+                                <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 20, color: colors.title}}>HISTORIAL DE BÚSQUEDA</Text>
                                 <TouchableOpacity
                                     activeOpacity={0.5}
-                                    onPress={() => removeItem()}
+                                    onPress={removeItem}
                                 >
-                                    <Text style={{ ...FONTS.fontRegular, fontSize: 14, color:COLORS.primary }}>Clear All</Text>
+                                    <Text style={{ ...FONTS.fontRegular, fontSize: 14, color:COLORS.primary }}>Borrar Todo</Text>
                                 </TouchableOpacity>
                             </View>
-                        }
+
                         <View style={{ marginTop: 10 }}>
-                            {show.map((data:any, index:any) => {
+                            {showHistory.map((data:any, index:any) => {
                                 return (
                                     <TouchableOpacity
-                                        onPress={() => navigation.navigate('Products')} 
+                                        onPress={() => handleSearchNavigation(data.title, 'ALL')} 
                                         key={index} 
                                         style={{ 
                                             flexDirection: 'row', 
@@ -192,10 +190,7 @@ const Search = ({ navigation } : SearchScreenProps) => {
                                             activeOpacity={0.5}
                                             onPress={() => removeItem2(index)}
                                         >
-                                            <Image
-                                                style={{ height: 19, width: 19, resizeMode: 'contain', opacity: 0.5, tintColor: colors.title }}
-                                                source={IMAGES.close}
-                                            />
+                                            <Feather name="x" size={20} color={colors.title} style={{ opacity: 0.5 }} />
                                         </TouchableOpacity>
                                     </TouchableOpacity>
                                 )
@@ -208,4 +203,4 @@ const Search = ({ navigation } : SearchScreenProps) => {
     )
 }
 
-export default Search
+export default Search;

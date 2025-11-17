@@ -7,18 +7,13 @@ import ListItem from '../../components/list/ListItem';
 import { IMAGES } from '../../constants/Images';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../../Navigations/RootStackParamList';
-
-// IMPORTACIONES DE FIREBASE
 import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth'; 
 import { getFirestore, doc, onSnapshot } from 'firebase/firestore'; 
-
 import app from '../../firebaseConfig'; 
 
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-
-// --- TIPOS DE DATOS DEL USUARIO (Actualizados) ---
 interface UserProfile {
     uid: string;
     fullName: string;
@@ -29,71 +24,71 @@ interface UserProfile {
 
 const btnData = [
     {
-        title: "Your Order",
+        title: "Mi Pedido",
         navigate: 'Myorder',
     },
     {
-        title: "Wishlist",
+        title: "Lista de Deseos",
         navigate: 'Wishlist',
     },
     {
-        title: "Coupons",
+        title: "Cupones",
         navigate: 'Coupons',
     },
     {
-        title: "Track Order",
+        title: "Rastrear Pedido",
         navigate: 'Trackorder',
     },
 ]
 
 const ListwithiconData = (userUid: string | null) => [
     {
-        title: 'Account Settings',
+        title: 'Configuración de Cuenta',
         data: [
             {
                 icon: IMAGES.user2,
-                title: "Edit Profile",
+                title: "Editar Perfil",
                 navigate: 'EditProfile'
             },
             {
                 icon: IMAGES.card2,
-                title: "Saved Cards & Wallet",
+                title: "Tarjetas Guardadas y Billetera",
                 navigate: 'Payment'
             },
             {
                 icon: IMAGES.map2,
-                title: "Saved Addresses",
+                title: "Direcciones Guardadas",
                 navigate: 'SavedAddresses'
             },
             {
                 icon: IMAGES.translation,
-                title: "Select Language",
+                title: "Seleccionar Idioma",
                 navigate: 'Language'
             },
             {
                 icon: IMAGES.bell2,
-                title: "Notifications Settings",
+                title: "Configuración de Notificaciones",
                 navigate: 'Notification'
             },
             {
                 icon: IMAGES.logout,
-                title: "Cerrar Sesión",
+                title: "Cerrar Sesión", 
                 action: 'LOGOUT', 
                 hideIfGuest: true,
             },
         ].filter(item => !item.hideIfGuest || userUid),
     },
     {
-        title: 'My Activity',
+        title: 'Mi Actividad',
         data: [
             {
                 icon: IMAGES.star,
-                title: "Reviews",
+                title: "Reseñas",
                 navigate: 'WriteReview'
             },
             {
                 icon: IMAGES.comment,
-                title: "Questions & Answers",
+                title: "Preguntas y Respuestas",
                 navigate: 'Questions'
             },
         ],
@@ -121,7 +116,6 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
         }
     };
 
-    // --- EFECTO de Carga de Datos y Autenticación ---
     useEffect(() => {
         let unsubscribeAuth: () => void;
         let unsubscribeFirestore: () => void = () => {};
@@ -142,17 +136,14 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
                             email: user.email || data.email || 'N/A',
                             mobileNumber: data.mobileNumber || '', 
                             address: data.address || '',            
-                            // Se elimina profileImageUrl
                         });
                     } else {
-                        // El usuario está logueado pero su documento no existe
                         setUserProfile({
                             uid: user.uid,
                             fullName: user.email?.split('@')[0] || 'Nuevo Usuario',
                             email: user.email || 'N/A',
                             mobileNumber: '',
                             address: '',
-                            // Se elimina profileImageUrl
                         });
                     }
                     setLoading(false);
@@ -192,7 +183,6 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
     const userName = userProfile ? userProfile.fullName : 'Invitado';
     const sectionsData = ListwithiconData(userProfile?.uid || null);
 
-    // Se mantiene la imagen de placeholder estática ya que la dinámica se eliminó.
     const profileImageSource = IMAGES.itemDetails8;
 
     return (
@@ -218,10 +208,18 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
                             borderBottomRightRadius:20
                         }}
                     >
-                        <Image
-                            style={{ resizeMode: 'contain'}}
-                            source={IMAGES.logo}
-                        />
+                        {/* ⭐ CÓDIGO CORREGIDO: Logo envuelto en TouchableOpacity para navegar a 'Home' ⭐ */}
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('Home')}
+                            activeOpacity={0.8}
+                        >
+                            <Image
+                                style={{ resizeMode: 'contain'}}
+                                source={IMAGES.logo}
+                            />
+                        </TouchableOpacity>
+                        {/* ⭐ FIN DEL CÓDIGO CORREGIDO ⭐ */}
+                        
                         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                             <TouchableOpacity
                                 onPress={() => navigation.navigate('Notification')}
@@ -247,28 +245,25 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
             </View>
             <View style={[GlobalStyleSheet.container, { flex: 1 }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom:20 }}>
-                    {/* Contenedor de Imagen de Perfil (usando placeholder) */}
                     <View style={{ height: 60, width: 60, borderRadius: 30, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center' }}>
                         <Image
                             style={{ height: 55, width: 55, borderRadius: 30 }}
-                            source={profileImageSource} // Placeholder estático
+                            source={profileImageSource}
                         />
                     </View>
                     <View>
                         <Text style={{ ...FONTS.DKDisplayPatrol, fontSize: 28, color: colors.title}}>
-                           Hello,
+                           Hola,
                            <Text style={{ ...FONTS.DKDisplayPatrol,color:COLORS.secondary }}> {userName}</Text>
                         </Text>
                         <Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.text }}>
                             {userProfile?.email || 'N/A'}
                         </Text>
-                        {/* Mostrar Teléfono si existe */}
                         {userProfile?.mobileNumber ? (
                             <Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.text }}>
                                 Tel: {userProfile.mobileNumber}
                             </Text>
                         ) : null}
-                        {/* Mostrar Dirección si existe */}
                         {userProfile?.address ? (
                             <Text style={{ ...FONTS.fontRegular, fontSize: 14, color: colors.text }} numberOfLines={1}>
                                 Dir: {userProfile.address}
@@ -329,3 +324,4 @@ const Profile = ({ navigation } : ProfileScreenProps) => {
 }
 
 export default Profile;
+
